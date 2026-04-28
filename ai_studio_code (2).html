@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commercial Operations — Los Santos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --corp-bg: #0a0a0c;
+            --corp-surface: #111115;
+            --corp-card: #18181f;
+            --corp-border: rgba(255, 255, 255, 0.08);
+            --corp-accent: #c8a84b;
+            --corp-text: #e8e8e0;
+            --corp-muted: #888880;
+            --ammu-accent: #e8710a;
+            --s247-accent: #00b4ff;
+            --ltd-accent: #cc2200;
+            --success: #44bb44;
+            --danger: #ee4444;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.light-theme {
+            --corp-bg: #f4f4f7;
+            --corp-surface: #ffffff;
+            --corp-card: #ebebef;
+            --corp-border: rgba(0, 0, 0, 0.1);
+            --corp-text: #1a1a1c;
+            --corp-muted: #66666a;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--corp-bg); color: var(--corp-text); font-family: 'Barlow', sans-serif; transition: var(--transition); line-height: 1.6; overflow-x: hidden; }
+        
+        /* ═══ NAVIGATION ═══ */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; height: 70px;
+            background: rgba(10, 10, 12, 0.95); backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--corp-border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px; z-index: 1000;
+        }
+        .nav-left { display: flex; align-items: center; gap: 20px; }
+        .nav-brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 22px; letter-spacing: 2px; color: var(--corp-accent); text-transform: uppercase; cursor: pointer; }
+        .nav-links { display: flex; gap: 5px; align-items: center; }
+        .nav-btn {
+            background: transparent; border: 1px solid transparent; color: var(--corp-muted);
+            font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 13px;
+            letter-spacing: 1px; text-transform: uppercase; padding: 8px 16px;
+            cursor: pointer; border-radius: 4px; transition: var(--transition);
+        }
+        .nav-btn:hover, .nav-btn.active { color: var(--corp-text); background: rgba(255,255,255,0.05); }
+        .ls-clock { font-family: 'Barlow Condensed', sans-serif; color: var(--corp-accent); font-weight: 700; border-left: 1px solid var(--corp-border); padding-left: 20px; font-size: 14px; }
+        .menu-btn { display: none; font-size: 24px; cursor: pointer; color: var(--corp-accent); }
+
+        /* ═══ LAYOUT ═══ */
+        .page { display: none; min-height: 100vh; padding-top: 70px; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .sec-wrap { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+
+        /* ═══ INTERNAL TABS ═══ */
+        .tab-nav { display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 1px solid var(--corp-border); padding-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+        .tab-btn {
+            background: none; border: none; color: var(--corp-muted); font-family: 'Barlow Condensed', sans-serif;
+            font-size: 16px; font-weight: 700; text-transform: uppercase; padding: 10px 20px; cursor: pointer;
+            white-space: nowrap; transition: var(--transition); position: relative;
+        }
+        .tab-btn.active { color: var(--corp-text); }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -11px; left: 0; width: 100%; height: 3px; background: var(--corp-accent); }
+        .brand-ammu .tab-btn.active::after { background: var(--ammu-accent); }
+        .brand-s247 .tab-btn.active::after { background: var(--s247-accent); }
+        .brand-ltd .tab-btn.active::after { background: var(--ltd-accent); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ═══ CARDS & GRIDS ═══ */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: var(--corp-card); border: 1px solid var(--corp-border); padding: 25px; border-radius: 8px; transition: var(--transition); }
+        .card:hover { border-color: var(--corp-accent); transform: translateY(-3px); }
+        
+        .rank-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(255,255,255,0.02); border-radius: 6px; margin-bottom: 10px; border-left: 4px solid var(--corp-border); }
+        .rank-item h4 { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; text-transform: uppercase; }
+        .rank-pay { color: var(--success); font-weight: 700; font-size: 14px; }
+
+        /* ═══ TABLES ═══ */
+        .table-wrap { width: 100%; overflow-x: auto; background: var(--corp-card); border-radius: 8px; border: 1px solid var(--corp-border); }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: rgba(0,0,0,0.2); padding: 15px; font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; font-size: 14px; color: var(--corp-accent); }
+        td { padding: 15px; border-bottom: 1px solid var(--corp-border); font-size: 15px; }
+        .status-badge { padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .status-active { background: rgba(68, 187, 68, 0.1); color: #44bb44; }
+
+        /* ═══ PORTAL ═══ */
+        .duty-card { background: var(--corp-surface); border: 1px solid var(--corp-border); padding: 40px; border-radius: 12px; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .timer { font-family: 'Barlow Condensed', sans-serif; font-size: 64px; font-weight: 900; color: var(--corp-accent); margin: 15px 0; letter-spacing: 2px; }
+        .btn-prime { background: var(--corp-accent); color: #000; border: none; padding: 12px 24px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; border-radius: 4px; transition: var(--transition); }
+        .btn-prime:hover { filter: brightness(1.2); transform: translateY(-2px); }
+        .btn-danger { background: var(--danger); color: #fff; }
+
+        .app-card { background: var(--corp-card); border: 1px solid var(--corp-border); border-radius: 8px; padding: 20px; margin-bottom: 15px; }
+        .app-header { display: flex; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid var(--corp-border); padding-bottom: 10px; }
+
+        /* ═══ MOBILE ═══ */
+        @media (max-width: 992px) {
+            nav { padding: 0 20px; }
+            .nav-links { position: fixed; top: 70px; left: -100%; width: 100%; height: calc(100vh - 70px); background: var(--corp-bg); flex-direction: column; padding: 40px; transition: var(--transition); z-index: 999; }
+            .nav-links.open { left: 0; }
+            .menu-btn { display: block; }
+            .timer { font-size: 48px; }
+            .nav-brand { font-size: 18px; }
+        }
+
+        .f-group { margin-bottom: 15px; }
+        .f-label { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 13px; text-transform: uppercase; margin-bottom: 5px; color: var(--corp-muted); }
+        .f-control { width: 100%; background: var(--corp-surface); border: 1px solid var(--corp-border); padding: 12px; color: #fff; border-radius: 4px; outline: none; font-family: inherit; }
+        .f-control:focus { border-color: var(--corp-accent); }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-left">
+            <div class="menu-btn" onclick="toggleMenu()"><i class="fas fa-bars"></i></div>
+            <div class="nav-brand" onclick="go('home')">Commercial Operations</div>
+            <div class="ls-clock" id="lsClock">00:00:00</div>
+        </div>
+        <div class="nav-links" id="navLinks">
+            <button class="nav-btn active" id="nb-home" onclick="go('home')">Home</button>
+            <button class="nav-btn" id="nb-ammu" onclick="go('ammu')">Ammu-Nation</button>
+            <button class="nav-btn" id="nb-s247" onclick="go('s247')">24/7</button>
+            <button class="nav-btn" id="nb-ltd" onclick="go('ltd')">LTD</button>
+            <button class="nav-btn" id="nb-locations" onclick="go('locations')">Locations</button>
+            <button class="nav-btn" style="color:var(--corp-accent)" onclick="go('portal')"><i class="fas fa-user-shield"></i> Staff Portal</button>
+        </div>
+        <div style="display:flex; gap: 15px; align-items:center;">
+            <i class="fas fa-adjust theme-toggle" onclick="toggleTheme()" style="cursor:pointer"></i>
+        </div>
+    </nav>
+
+    <!-- ═══ HOME PAGE ═══ -->
+    <div class="page active" id="page-home">
+        <div class="sec-wrap">
+            <div style="text-align: center; padding: 80px 0;">
+                <h1 style="font-family:'Barlow Condensed'; font-size: clamp(40px, 8vw, 80px); font-weight: 900; line-height: 0.9; text-transform: uppercase;">Los Santos<br><span style="color:var(--corp-accent)">Retail Division</span></h1>
+                <p style="margin-top: 20px; color: var(--corp-muted); letter-spacing: 6px; text-transform: uppercase; font-weight: 600;">Accountability · Consistency · Professionalism</p>
+            </div>
+
+            <h2 style="font-family:'Barlow Condensed'; text-transform: uppercase; margin-bottom: 20px; letter-spacing: 2px;">Latest Announcements</h2>
+            <div class="grid-3" id="newsFeed">
+                <div class="card">
+                    <span style="color:var(--corp-accent); font-weight: 800; font-size: 12px;">SYSTEM UPDATE</span>
+                    <h3 style="margin: 10px 0; font-family:'Barlow Condensed';">Portal v4.0 is Live</h3>
+                    <p style="color:var(--corp-muted); font-size: 14px;">The unified Commercial Operations portal has been deployed. All employees are required to log their shifts here for payroll processing.</p>
+                </div>
+                <div class="card">
+                    <span style="color:var(--ammu-accent); font-weight: 800; font-size: 12px;">NEW POLICY</span>
+                    <h3 style="margin: 10px 0; font-family:'Barlow Condensed';">Weapon Verification</h3>
+                    <p style="color:var(--corp-muted); font-size: 14px;">Effective immediately, all Ammu-Nation staff must perform a secondary MDT background check for Class 2 weapon sales.</p>
+                </div>
+                <div class="card">
+                    <span style="color:var(--s247-accent); font-weight: 800; font-size: 12px;">ANNOUNCEMENT</span>
+                    <h3 style="margin: 10px 0; font-family:'Barlow Condensed';">Brand Expansion</h3>
+                    <p style="color:var(--corp-muted); font-size: 14px;">We are pleased to announce the acquisition of three new 24/7 locations in the Sandy Shores region. Hiring begins next week.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ AMMU-NATION ═══ -->
+    <div class="page brand-ammu" id="page-ammu">
+        <div class="sec-wrap">
+            <div style="border-left: 5px solid var(--ammu-accent); padding-left: 20px; margin-bottom: 40px;">
+                <h1 style="font-family:'Barlow Condensed'; font-size: 50px; text-transform: uppercase; letter-spacing: -1px;">Ammu-Nation</h1>
+                <p style="text-transform: uppercase; letter-spacing: 2px; color: var(--corp-muted); font-weight: 700;">Protecting What Matters</p>
+            </div>
+
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="subTab(this, 'ammu-ranks')">Rank Structure</button>
+                <button class="tab-btn" onclick="subTab(this, 'ammu-sop')">SOP</button>
+                <button class="tab-btn" onclick="subTab(this, 'ammu-prices')">Price List</button>
+                <button class="tab-btn" onclick="subTab(this, 'ammu-roster')">Roster</button>
+            </div>
+
+            <div id="ammu-ranks" class="tab-content active">
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="rank-item"><h4>Franchise Owner</h4><span class="rank-pay">Salary</span></div>
+                        <p style="font-size: 13px; color:var(--corp-muted)">Ultimate oversight of the brand, legal compliance, and high-level strategy.</p>
+                    </div>
+                    <div class="card">
+                        <div class="rank-item"><h4>General Manager</h4><span class="rank-pay">$4,500/hr</span></div>
+                        <p style="font-size: 13px; color:var(--corp-muted)">Runs day-to-day operations for a specific store. Handles local staff and inventory.</p>
+                    </div>
+                    <div class="card">
+                        <div class="rank-item"><h4>Crew Member</h4><span class="rank-pay">$2,500/hr</span></div>
+                        <p style="font-size: 13px; color:var(--corp-muted)">The frontline of the store. Handles sales, safety on the range, and customer service.</p>
+                    </div>
+                </div>
+                <button class="btn-prime" style="margin-top: 30px; background: var(--ammu-accent);" onclick="openAppModal('Ammu-Nation')">Join the Team</button>
+            </div>
+
+            <div id="ammu-sop" class="tab-content">
+                <div class="card">
+                    <h3 style="margin-bottom:15px; color:var(--ammu-accent); font-family:'Barlow Condensed'; text-transform: uppercase;">Standard Operating Procedure</h3>
+                    <p><strong>1. Licensing:</strong> You must verify the Firearms License of every customer before they touch a weapon. Match the name on the license to their ID card.</p><br>
+                    <p><strong>2. Firing Range:</strong> Staff must be present on the range if more than 2 people are shooting. Ensure all customers are wearing hearing protection.</p><br>
+                    <p><strong>3. Robbery Protocol:</strong> In the event of a robbery, do not resist. Your life is worth more than the register. Press the silent alarm only when the suspects have exited the building.</p><br>
+                    <p><strong>4. Sales Logging:</strong> All weapon sales must be recorded. Include the serial number, buyer name, and date of transaction.</p>
+                </div>
+            </div>
+
+            <div id="ammu-prices" class="tab-content">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Category</th><th>Item</th><th>Retail Price</th></tr></thead>
+                        <tbody>
+                            <tr><td>Pistols</td><td>Combat Pistol</td><td>$850</td></tr>
+                            <tr><td>Pistols</td><td>Heavy Pistol</td><td>$1,200</td></tr>
+                            <tr><td>SMGs</td><td>Micro SMG</td><td>$3,500</td></tr>
+                            <tr><td>Rifles</td><td>Assault Rifle</td><td>$8,500</td></tr>
+                            <tr><td>Armor</td><td>Standard Kevlar</td><td>$250</td></tr>
+                            <tr><td>Armor</td><td>Super Heavy</td><td>$500</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="ammu-roster" class="tab-content">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Employee</th><th>Rank</th><th>Status</th><th>Total Hours</th></tr></thead>
+                        <tbody id="roster-ammu"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 24/7 BRAND -->
+    <div class="page brand-s247" id="page-s247">
+        <div class="sec-wrap">
+            <div style="border-left: 5px solid var(--s247-accent); padding-left: 20px; margin-bottom: 40px;">
+                <h1 style="font-family:'Barlow Condensed'; font-size: 50px; text-transform: uppercase; letter-spacing: -1px;">24/7 Convenience</h1>
+                <p style="text-transform: uppercase; letter-spacing: 2px; color: var(--corp-muted); font-weight: 700;">Always Open, Always Here</p>
+            </div>
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="subTab(this, 's247-ranks')">Ranks</button>
+                <button class="tab-btn" onclick="subTab(this, 's247-sop')">SOP</button>
+                <button class="tab-btn" onclick="subTab(this, 's247-roster')">Roster</button>
+            </div>
+            <div id="s247-ranks" class="tab-content active">
+                <div class="rank-item"><h4>Store Director</h4><span class="rank-pay">$4,000/hr</span></div>
+                <div class="rank-item"><h4>Clerk</h4><span class="rank-pay">$2,000/hr</span></div>
+                <button class="btn-prime" style="margin-top:30px; background:var(--s247-accent)" onclick="openAppModal('24/7')">Apply Now</button>
+            </div>
+            <div id="s247-sop" class="tab-content">
+                <div class="card">
+                    <h3 style="color:var(--s247-accent); font-family:'Barlow Condensed'; text-transform: uppercase; margin-bottom: 15px;">Brand Guidelines</h3>
+                    <p>Employees are expected to keep shelves stocked at all times. Professionalism is our priority—greet every customer. If a customer is loitering or causing a disturbance, ask them to leave politely before calling security.</p>
+                </div>
+            </div>
+            <div id="s247-roster" class="tab-content">
+                <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Rank</th><th>Status</th><th>Hours</th></tr></thead><tbody id="roster-s247"></tbody></table></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LTD BRAND -->
+    <div class="page brand-ltd" id="page-ltd">
+        <div class="sec-wrap">
+            <div style="border-left: 5px solid var(--ltd-accent); padding-left: 20px; margin-bottom: 40px;">
+                <h1 style="font-family:'Barlow Condensed'; font-size: 50px; text-transform: uppercase; letter-spacing: -1px;">LTD Gasoline</h1>
+                <p style="text-transform: uppercase; letter-spacing: 2px; color: var(--corp-muted); font-weight: 700;">Fast. Reliable. Local.</p>
+            </div>
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="subTab(this, 'ltd-ranks')">Ranks</button>
+                <button class="tab-btn" onclick="subTab(this, 'ltd-sop')">SOP</button>
+                <button class="tab-btn" onclick="subTab(this, 'ltd-roster')">Roster</button>
+            </div>
+            <div id="ltd-ranks" class="tab-content active">
+                <div class="rank-item"><h4>Regional Manager</h4><span class="rank-pay">$5,000/hr</span></div>
+                <div class="rank-item"><h4>Attendant</h4><span class="rank-pay">$1,800/hr</span></div>
+                <button class="btn-prime" style="margin-top:30px; background:var(--ltd-accent)" onclick="openAppModal('LTD')">Apply Now</button>
+            </div>
+            <div id="ltd-sop" class="tab-content">
+                <div class="card">
+                    <h3 style="color:var(--ltd-accent); font-family:'Barlow Condensed'; text-transform: uppercase; margin-bottom: 15px;">Safety Protocols</h3>
+                    <p>No smoking within 50 feet of the pumps. In case of a fuel spill, use the emergency shutoff valve located behind the main counter immediately. Ensure all security cameras are functional at the start of every shift.</p>
+                </div>
+            </div>
+            <div id="ltd-roster" class="tab-content">
+                <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Rank</th><th>Status</th><th>Hours</th></tr></thead><tbody id="roster-ltd"></tbody></table></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOCATIONS PAGE -->
+    <div class="page" id="page-locations">
+        <div class="sec-wrap">
+            <h1 style="font-family:'Barlow Condensed'; text-transform: uppercase; margin-bottom: 30px; font-size: 40px;">Division Locations</h1>
+            <div class="grid-3">
+                <div class="card">
+                    <div style="width:100%; height:180px; border-radius:4px; margin-bottom:15px; background:url('https://i.imgur.com/e37u6kH.png') center/cover;"></div>
+                    <h3 style="font-family:'Barlow Condensed'; color:var(--ammu-accent); text-transform: uppercase;">Pillbox Hill Ammu-Nation</h3>
+                    <p style="font-size: 14px; color:var(--corp-muted)">Adam's Apple Blvd. Our central Los Santos hub featuring a premium firing range and weapons repair service.</p>
+                </div>
+                <div class="card">
+                    <div style="width:100%; height:180px; border-radius:4px; margin-bottom:15px; background:url('https://i.imgur.com/o6v7a8g.png') center/cover;"></div>
+                    <h3 style="font-family:'Barlow Condensed'; color:var(--s247-accent); text-transform: uppercase;">Strawberry 24/7</h3>
+                    <p style="font-size: 14px; color:var(--corp-muted)">Innocence Blvd. A high-traffic hub serving the local community with around-the-clock essentials.</p>
+                </div>
+                <div class="card">
+                    <div style="width:100%; height:180px; border-radius:4px; margin-bottom:15px; background:url('https://i.imgur.com/vHq0L5e.png') center/cover;"></div>
+                    <h3 style="font-family:'Barlow Condensed'; color:var(--ltd-accent); text-transform: uppercase;">Davis LTD Gasoline</h3>
+                    <p style="font-size: 14px; color:var(--corp-muted)">Grove Street. Providing fuel and snacks to the Davis area with a focus on neighborhood service.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ STAFF PORTAL ═══ -->
+    <div class="page" id="page-portal">
+        <div id="portal-login" class="sec-wrap" style="max-width: 450px; padding-top: 50px;">
+            <div class="card" style="padding: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+                <h2 style="font-family:'Barlow Condensed'; text-transform: uppercase; margin-bottom: 25px; text-align: center; letter-spacing: 2px;">Supervisor Login</h2>
+                <div class="f-group">
+                    <label class="f-label">Select Department</label>
+                    <select class="f-control" id="loginDept">
+                        <option value="ammu">Ammu-Nation</option>
+                        <option value="s247">24/7</option>
+                        <option value="ltd">LTD</option>
+                    </select>
+                </div>
+                <div class="f-group">
+                    <label class="f-label">Username</label>
+                    <input type="text" class="f-control" id="loginUser" placeholder="e.g. Jack_S">
+                </div>
+                <div class="f-group">
+                    <label class="f-label">Access PIN</label>
+                    <input type="password" class="f-control" id="loginPass" placeholder="••••">
+                </div>
+                <button class="btn-prime" style="width: 100%; margin-top: 10px;" onclick="doLogin()">Authenticate Access</button>
+                <p id="loginErr" style="color:var(--danger); font-size:12px; margin-top:15px; display:none; text-align:center;">Authentication failed. Please check credentials.</p>
+            </div>
+        </div>
+
+        <div id="portal-dash" class="sec-wrap" style="display: none;">
+            <div class="duty-card">
+                <h2 id="welcomeMsg" style="font-family:'Barlow Condensed'; text-transform: uppercase; letter-spacing: 2px;">Welcome</h2>
+                <div class="timer" id="clockDisplay">00:00:00</div>
+                <div style="display:flex; gap:15px; justify-content:center;">
+                    <button class="btn-prime" id="clockInBtn" onclick="startShift()">Clock In</button>
+                    <button class="btn-prime btn-danger" id="clockOutBtn" style="display:none;" onclick="stopShift()">Clock Out</button>
+                </div>
+            </div>
+
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="subTab(this, 'dash-apps')">Apps</button>
+                <button class="tab-btn" onclick="subTab(this, 'dash-leader')">Leaderboard</button>
+                <button class="tab-btn" id="saleTabBtn" onclick="subTab(this, 'dash-sales')">Sales Log</button>
+            </div>
+
+            <div id="dash-apps" class="tab-content active"><div id="appList"></div></div>
+            <div id="dash-leader" class="tab-content">
+                <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Brand</th><th>Total Hours</th></tr></thead><tbody id="leaderboardBody"></tbody></table></div>
+            </div>
+            <div id="dash-sales" class="tab-content">
+                <div class="card" style="max-width:500px; margin: 0 auto;">
+                    <h3 style="margin-bottom:15px; font-family:'Barlow Condensed'; text-transform: uppercase;">Register Entry</h3>
+                    <div class="f-group"><label class="f-label">Item Sold</label><input type="text" class="f-control" id="saleItem" placeholder="e.g. Pistol Mk2"></div>
+                    <div class="f-group"><label class="f-label">Buyer Name</label><input type="text" class="f-control" id="saleBuyer" placeholder="Customer Name"></div>
+                    <div class="f-group"><label class="f-label">Amount ($)</label><input type="number" class="f-control" id="salePrice" placeholder="1500"></div>
+                    <button class="btn-prime" style="width:100%;" onclick="logSale()">Log Transaction</button>
+                </div>
+            </div>
+            <button class="btn-prime btn-danger" style="margin-top: 40px;" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Application Modal -->
+    <div id="appModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.95); z-index:2000; overflow-y:auto; padding:60px 20px;">
+        <div class="card" style="max-width:600px; margin: 0 auto; border-top: 5px solid var(--corp-accent);">
+            <h2 id="modalBrandTitle" style="font-family:'Barlow Condensed'; text-transform:uppercase; margin-bottom:20px; font-size: 32px;">Apply</h2>
+            <div class="f-group"><label class="f-label">Full Character Name</label><input type="text" class="f-control" id="appName" placeholder="John Doe"></div>
+            <div class="f-group"><label class="f-label">Discord ID</label><input type="text" class="f-control" id="appDisc" placeholder="username#0000"></div>
+            <div class="f-group"><label class="f-label">Why do you want to join our team?</label><textarea class="f-control" id="appWhy" rows="4"></textarea></div>
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button class="btn-prime" onclick="submitApp()">Submit to HR</button>
+                <button class="btn-prime btn-danger" onclick="document.getElementById('appModal').style.display='none'">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AUTH = {
+            ammu: { user: 'Jack_S', pin: '1111', name: 'Jack S. (Franchise Owner)' },
+            s247: { user: 'Leon_S', pin: '2222', name: 'Leon S. (Director)' },
+            ltd: { user: 'Staff_L', pin: '3333', name: 'Field Supervisor' }
+        };
+
+        let employees = JSON.parse(localStorage.getItem('co_employees')) || [
+            { name: "Jack S.", brand: "ammu", rank: "Owner", hours: 145 },
+            { name: "Leon S.", brand: "s247", rank: "Director", hours: 98 },
+            { name: "Dan C.", brand: "ammu", rank: "Lead Associate", hours: 45 }
+        ];
+
+        let applications = JSON.parse(localStorage.getItem('co_apps')) || [];
+        let activeUser = null, shiftStart = null, timerInt = null;
+
+        function go(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + id).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if(id !== 'portal') document.getElementById('nb-' + id).classList.add('active');
+            if(['ammu','s247','ltd'].includes(id)) loadBrandRoster(id);
+            window.scrollTo(0,0);
+            document.getElementById('navLinks').classList.remove('open');
+        }
+
+        function subTab(btn, contentId) {
+            const page = btn.closest('.page');
+            page.querySelectorAll('.tab-btn, .tab-content').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(contentId).classList.add('active');
+        }
+
+        function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+        function toggleTheme() { document.body.classList.toggle('light-theme'); }
+        function updateClock() { document.getElementById('lsClock').innerText = new Date().toLocaleTimeString('en-US', { hour12: false }); }
+        setInterval(updateClock, 1000);
+
+        function doLogin() {
+            const d = document.getElementById('loginDept').value, u = document.getElementById('loginUser').value, p = document.getElementById('loginPass').value;
+            if(AUTH[d] && AUTH[d].user === u && AUTH[d].pin === p) {
+                activeUser = { ...AUTH[d], brand: d };
+                document.getElementById('portal-login').style.display = 'none';
+                document.getElementById('portal-dash').style.display = 'block';
+                document.getElementById('welcomeMsg').innerText = "Welcome, " + activeUser.name;
+                document.getElementById('saleTabBtn').style.display = (d === 'ammu') ? 'block' : 'none';
+                renderApps(); renderLeaderboard();
+            } else { document.getElementById('loginErr').style.display = 'block'; }
+        }
+
+        function startShift() {
+            shiftStart = Date.now();
+            document.getElementById('clockInBtn').style.display = 'none';
+            document.getElementById('clockOutBtn').style.display = 'block';
+            timerInt = setInterval(() => {
+                const diff = Date.now() - shiftStart;
+                const h = Math.floor(diff/3600000).toString().padStart(2,'0'), m = Math.floor((diff%3600000)/60000).toString().padStart(2,'0'), s = Math.floor((diff%60000)/1000).toString().padStart(2,'0');
+                document.getElementById('clockDisplay').innerText = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+
+        function stopShift() {
+            const hours = (Date.now() - shiftStart) / 3600000;
+            const emp = employees.find(e => e.name === activeUser.name.split(' (')[0]);
+            if(emp) emp.hours = parseFloat((emp.hours + hours).toFixed(2));
+            localStorage.setItem('co_employees', JSON.stringify(employees));
+            clearInterval(timerInt); shiftStart = null;
+            document.getElementById('clockDisplay').innerText = "00:00:00";
+            document.getElementById('clockInBtn').style.display = 'block';
+            document.getElementById('clockOutBtn').style.display = 'none';
+            renderLeaderboard();
+            alert("Shift logged: " + hours.toFixed(2) + " hours added.");
+        }
+
+        function loadBrandRoster(brand) {
+            const target = document.getElementById('roster-' + brand);
+            target.innerHTML = employees.filter(e => e.brand === brand).map(e => `<tr><td>${e.name}</td><td>${e.rank}</td><td><span class="status-badge status-active">Active</span></td><td>${e.hours}h</td></tr>`).join('');
+        }
+
+        function renderLeaderboard() {
+            document.getElementById('leaderboardBody').innerHTML = [...employees].sort((a,b) => b.hours - a.hours).map(e => `<tr><td>${e.name}</td><td>${e.brand.toUpperCase()}</td><td>${e.hours}h</td></tr>`).join('');
+        }
+
+        let targetAppBrand = "";
+        function openAppModal(brand) { targetAppBrand = brand; document.getElementById('modalBrandTitle').innerText = "Apply for " + brand; document.getElementById('appModal').style.display = 'block'; }
+        
+        function submitApp() {
+            const app = { id: Date.now(), brand: targetAppBrand, name: document.getElementById('appName').value, disc: document.getElementById('appDisc').value, why: document.getElementById('appWhy').value };
+            applications.push(app); localStorage.setItem('co_apps', JSON.stringify(applications));
+            alert("Application Submitted."); document.getElementById('appModal').style.display = 'none';
+        }
+
+        function renderApps() {
+            const list = document.getElementById('appList');
+            const filtered = applications.filter(a => a.brand.toLowerCase().includes(activeUser.brand));
+            list.innerHTML = filtered.length ? filtered.map(a => `<div class="app-card"><div class="app-header"><strong>${a.name}</strong><span>${a.disc}</span></div><p style="font-size:13px; margin: 10px 0;">${a.why}</p><div style="display:flex; gap:10px;"><button class="btn-prime" onclick="procApp(${a.id}, 'accept')">Accept</button><button class="btn-prime btn-danger" onclick="procApp(${a.id}, 'deny')">Deny</button></div></div>`).join('') : "<p style='color:var(--corp-muted)'>No pending apps.</p>";
+        }
+
+        function procApp(id, act) {
+            const idx = applications.findIndex(a => a.id === id);
+            if(act === 'accept') { employees.push({ name: applications[idx].name, brand: activeUser.brand, rank: 'Trainee', hours: 0 }); localStorage.setItem('co_employees', JSON.stringify(employees)); }
+            applications.splice(idx, 1); localStorage.setItem('co_apps', JSON.stringify(applications));
+            renderApps(); renderLeaderboard();
+        }
+
+        function logSale() {
+            alert("Transaction Recorded for " + document.getElementById('saleBuyer').value);
+            document.getElementById('saleItem').value = ""; document.getElementById('saleBuyer').value = ""; document.getElementById('salePrice').value = "";
+        }
+
+        function logout() { if(shiftStart) stopShift(); activeUser = null; document.getElementById('portal-login').style.display = 'block'; document.getElementById('portal-dash').style.display = 'none'; }
+    </script>
+</body>
+</html>
